@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.0 (unreleased)
+
+- Replace retired Observatory baseline/claim instructions and GEC company-default handoff with the official website and Public MCP discovery.
+- Preserve local readiness grading, exit codes, and legacy command syntax; update the pre-1.0 activation JSON object.
+
 All notable changes to `mcp-readiness`.
 
 ## 0.7.0 — 2026-08-26
