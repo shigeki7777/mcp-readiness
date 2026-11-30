@@ -65,20 +65,19 @@ The readiness decision tree is designed to avoid false-negative D grades caused 
 
 ## JSON output and SaSame handoff
 
-`--json` includes the audit result plus an `activation` object. Version 0.8.0 emits the following legacy GEC activation fields. This is a description of the released format, not a current corporate or availability claim:
+`--json` includes the audit result plus an `activation` object. The proposed 0.9.0 release emits current, public-safe consulting discovery metadata:
 
 ```json
 {
   "activation": {
-    "baseline_url": "https://live-vps.sasame.online/observatory/check/",
-    "gec_url": "https://sasame.online/gec",
-    "gec_name": "SaSame Global Ecosystem (GEC)",
-    "participation": "Projects, OPEN Demands, paid work, agent participation, verified outcomes"
+    "website_url": "https://sasame.online/",
+    "public_mcp_url": "https://live-vps.sasame.online/public-mcp",
+    "next_step": "Connect your own AI, call start_here, and check current capabilities, authorization and scoped consulting terms."
   }
 }
 ```
 
-The old Capability Control Beta / retired-domain handoff fields were removed in 0.8.0. The historical baseline URL is not currently a working public check; run the local CLI or consult the live Public MCP's current tool list.
+This changes the pre-1.0 activation object: obsolete baseline and GEC fields from 0.8.0 are removed. Gold Rush command syntax is retained for compatible endpoints only. Published npm 0.8.0 remains unchanged until 0.9.0 is released.
 
 ## Hosted readiness capability
 
