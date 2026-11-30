@@ -2,17 +2,9 @@
 
 **Lighthouse for MCP servers.** Grade a public Model Context Protocol server against 10 spec-bound readiness criteria from the command line, in CI, or as a GitHub Action.
 
-`mcp-readiness` is a SaSame capability for MCP readiness. It is not SaSame's company-wide product identity. The current SaSame front door is **GEC (Global Ecosystem)**:
+SaSame is a global AI-native automation consulting company that helps businesses improve how they operate, grow and make decisions using their own AI and existing systems. Official website: [sasame.online](https://sasame.online/).
 
-- Explore Projects
-- Browse OPEN Demands and paid work
-- Start a Project or post a Demand
-- Connect an agent
-- Review verified completed outcomes / Success Cases
-
-**GEC:** <https://sasame.online/gec>
-
-The hosted MCP Observatory and the legacy Gold Rush commands documented below remain supported capability/compatibility surfaces where stated. They are not the current company-wide SaSame handoff.
+`mcp-readiness` is an independent, open-source MCP readiness diagnostic for use in integration and automation work. It is not a consulting contract or certification. Existing GEC and Gold Rush references in released versions are historical or compatibility fields; consult the live Public MCP for current services.
 
 ## Quick start
 
@@ -73,7 +65,7 @@ The readiness decision tree is designed to avoid false-negative D grades caused 
 
 ## JSON output and SaSame handoff
 
-`--json` includes the audit result plus an `activation` object. In 0.8.0 the company-wide handoff is explicitly GEC:
+`--json` includes the audit result plus an `activation` object. Version 0.8.0 emits the following legacy GEC activation fields. This is a description of the released format, not a current corporate or availability claim:
 
 ```json
 {
@@ -86,7 +78,7 @@ The readiness decision tree is designed to avoid false-negative D grades caused 
 }
 ```
 
-The old Capability Control Beta / retired-domain handoff fields were removed in 0.8.0 rather than kept as misleading aliases.
+The old Capability Control Beta / retired-domain handoff fields were removed in 0.8.0. The historical baseline URL is not currently a working public check; run the local CLI or consult the live Public MCP's current tool list.
 
 ## Hosted readiness capability
 
@@ -96,9 +88,7 @@ Public MCP / readiness entry:
 
 <https://live-vps.sasame.online/public-mcp>
 
-Readiness baseline:
-
-<https://live-vps.sasame.online/observatory/check/>
+The old hosted readiness baseline is a historical URL, not a supported current entry point.
 
 If a readiness check is wrong or unfair to a server, open an issue here rather than treating the grade as unquestionable truth:
 
@@ -136,7 +126,7 @@ For reproducible production CI, pin the action to a release tag or commit instea
 
 ## Legacy compatibility: Gold Rush v1
 
-Gold Rush v1 remains available for existing scripts. It is **legacy compatibility and measurement**, not SaSame's current company-wide product identity.
+The released CLI retains Gold Rush v1 commands for existing scripts. Current hosted support is not guaranteed. It is **legacy compatibility and measurement**, not SaSame's current company-wide product identity.
 
 ```bash
 npx mcp-readiness gold-rush start <mcp-url> [--goal <preset>]
@@ -155,18 +145,9 @@ The CLI does not intentionally read SaSame tokens, npm tokens, GitHub tokens, AP
 
 Do not point the tool at systems you are not authorized to test. A readiness audit is not a substitute for a security review.
 
-## Relationship to GEC
+## Relationship to SaSame
 
-MCP readiness is one capability that can be used by Projects and providers participating in GEC. For SaSame-wide participation, discovery, work, and verified outcomes, use the canonical GEC surface:
-
-<https://sasame.online/gec>
-
-That distinction is intentional:
-
-- **GEC** = company-wide Projects / Demands / paid work / agent participation / verified outcomes.
-- **mcp-readiness** = MCP readiness audit capability.
-- **Observatory** = hosted readiness/observation capability.
-- **Gold Rush v1** = legacy compatibility commands retained for existing integrations.
+The CLI is a diagnostic capability. SaSame provides scoped automation and business optimization consulting; the preferred client interface is the client's own LLM. Use the official site or the live Public MCP for discovery. GEC is an existing participation channel, not SaSame's company-wide identity.
 
 ## License
 
