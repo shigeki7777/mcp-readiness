@@ -1,7 +1,7 @@
 {
   "name": "mcp-readiness",
   "version": "0.9.0",
-  "description": "Lighthouse for MCP servers — local, spec-bound MCP readiness diagnostic and advisory directory pre-flight. Zero runtime dependencies. Maintained by SaSame, an AI-native automation consulting company.",
+  "description": "Lighthouse for MCP servers — local, spec-bound MCP readiness diagnostic and advisory directory pre-flight. Zero runtime dependencies. Maintained by SaSame, operator of the GEC economic platform.",
   "type": "module",
   "bin": {
     "mcp-readiness": "bin/cli.mjs"

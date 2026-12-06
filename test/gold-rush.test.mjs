@@ -54,10 +54,10 @@ function run(cliArgs, env = {}) {
   });
 }
 
-// 1. help leads with consulting and preserves legacy Gold Rush commands
+// 1. help leads with GEC and preserves legacy Gold Rush commands
 {
   const { stdout } = await run(["--help"]);
-  assert.ok(stdout.includes("SaSame consulting handoff"), "help exposes the current SaSame handoff");
+  assert.ok(stdout.includes("SaSame GEC discovery"), "help exposes the current SaSame handoff");
   assert.ok(stdout.includes("https://sasame.online/"), "help points to official site");
   assert.ok(stdout.includes("Connect your own AI"), "help states the current participation model");
   assert.ok(!stdout.includes("srl-sasame.com"), "help has no retired company-default domain");
@@ -103,7 +103,7 @@ assert.equal((await run(["gold-rush", "report", "pkg_fixture_1", "--endpoint", E
 // 7. activation/GEC handoff: appears in text + json output, no stale company-default identity, no secrets
 {
   const { stdout } = await run([ENDPOINT, "--no-color"]);
-  assert.ok(stdout.includes("Continue with SaSame consulting"), "consulting handoff");
+  assert.ok(stdout.includes("Discover GEC with SaSame"), "GEC discovery");
   assert.ok(stdout.includes("https://sasame.online/"), "canonical website");
   assert.ok(stdout.includes("https://live-vps.sasame.online/public-mcp"), "Public MCP");
   assert.ok(!stdout.includes("/observatory/check/"), "broken historical baseline absent");

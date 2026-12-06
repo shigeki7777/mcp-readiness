@@ -2,9 +2,9 @@
 
 **Lighthouse for MCP servers.** Grade a public Model Context Protocol server against 10 spec-bound readiness criteria from the command line, in CI, or as a GitHub Action.
 
-SaSame is a global AI-native automation consulting company that helps businesses improve how they operate, grow and make decisions using their own AI and existing systems. Official website: [sasame.online](https://sasame.online/).
+SaSame operates GEC (Global Ecosystem), an AI-native economic platform for buying and selling goods and services and outsourcing work. SaSame consulting supports GEC onboarding, integration, adoption and customer success. Official website: [sasame.online](https://sasame.online/).
 
-`mcp-readiness` is an independent, open-source MCP readiness diagnostic for use in integration and automation work. It is not a consulting contract or certification. Existing GEC and Gold Rush references in released versions are historical or compatibility fields; consult the live Public MCP for current services.
+`mcp-readiness` is an independent, open-source MCP readiness diagnostic for use in integration and automation work. It is not a consulting contract or certification. Legacy Gold Rush references are compatibility fields; consult the live Public MCP for current GEC discovery and participation guidance.
 
 ## Quick start
 
@@ -65,23 +65,23 @@ The readiness decision tree is designed to avoid false-negative D grades caused 
 
 ## JSON output and SaSame handoff
 
-`--json` includes the audit result plus an `activation` object. The proposed 0.9.0 release emits current, public-safe consulting discovery metadata:
+`--json` includes the audit result plus an `activation` object. The proposed 0.9.0 release emits current, public-safe GEC discovery metadata:
 
 ```json
 {
   "activation": {
     "website_url": "https://sasame.online/",
     "public_mcp_url": "https://live-vps.sasame.online/public-mcp",
-    "next_step": "Connect your own AI, call start_here, and check current capabilities, authorization and scoped consulting terms."
+    "next_step": "Connect your own AI, call start_here, and check GEC participation roles, current capabilities, authorization and applicable terms."
   }
 }
 ```
 
-This changes the pre-1.0 activation object: obsolete baseline and GEC fields from 0.8.0 are removed. Gold Rush command syntax is retained for compatible endpoints only. Published npm 0.8.0 remains unchanged until 0.9.0 is released.
+This changes the pre-1.0 activation object: obsolete baseline and legacy GEC URL fields from 0.8.0 are removed. Gold Rush command syntax is retained for compatible endpoints only. Published npm 0.8.0 remains unchanged until 0.9.0 is released.
 
 ## Hosted readiness capability
 
-The local CLI is reproducible and forkable. SaSame also exposes hosted MCP readiness/observation capability for grade-over-time and ownership evidence.
+The local CLI is reproducible and forkable. The current Public MCP may offer a bounded read-only readiness audit; consult its live tool list. Historical Observatory measurements are not a current certification service.
 
 Public MCP / readiness entry:
 
@@ -146,7 +146,7 @@ Do not point the tool at systems you are not authorized to test. A readiness aud
 
 ## Relationship to SaSame
 
-The CLI is a diagnostic capability. SaSame provides scoped automation and business optimization consulting; the preferred client interface is the client's own LLM. Use the official site or the live Public MCP for discovery. GEC is an existing participation channel, not SaSame's company-wide identity.
+The CLI is a diagnostic capability. SaSame operates GEC as its primary platform, with consulting supporting participants. Use your own AI, the official site or the live Public MCP to discover buyer, provider and verifier participation. Actual availability and authorization depend on live responses and applicable terms; no guaranteed work, payment or acceptance is implied.
 
 ## License
 

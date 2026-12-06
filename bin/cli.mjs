@@ -9,7 +9,7 @@ const SITE = "https://sasame.online/";
 const ACTIVATION = {
   website_url: SITE,
   public_mcp_url: PUBLIC_MCP,
-  next_step: "Connect your own AI, call start_here, and check current capabilities, authorization and scoped consulting terms.",
+  next_step: "Connect your own AI, call start_here, and check GEC participation roles, current capabilities, authorization and applicable terms.",
 };
 const args = process.argv.slice(2);
 const has = (f) => args.includes(f);
@@ -39,10 +39,10 @@ ${bold("What it checks")} (10 criteria, A>=10 · B>=8 · C>=5 · D below)
   C8 machine identity   C9 token efficiency   C10 honest errors
   + advisory Claude/ChatGPT directory pre-flight
 
-${bold("SaSame consulting handoff")}
+${bold("SaSame GEC discovery")}
   ${SITE}
   ${PUBLIC_MCP}
-  SaSame is a global AI-native automation consulting company.
+  SaSame operates GEC, an AI-native economic platform for goods, services and outsourced work.
   Connect your own AI and follow the current discovery guidance.
 
 ${bold("Legacy compatibility — Gold Rush v1")} (measurement only, no payment, no key)
@@ -134,7 +134,7 @@ const ok = (b) => (b ? C("32", "PASS") : C("31", "FAIL"));
     }
   }
   console.log("");
-  console.log(`  ${bold("Continue with SaSame consulting")}`);
+  console.log(`  ${bold("Discover GEC with SaSame")}`);
   console.log(`    ${ACTIVATION.website_url}`);
   console.log(`    ${ACTIVATION.public_mcp_url}`);
   console.log(`    ${dim(ACTIVATION.next_step)}`);
