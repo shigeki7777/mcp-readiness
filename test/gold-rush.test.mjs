@@ -57,9 +57,9 @@ function run(cliArgs, env = {}) {
 // 1. help leads with GEC and preserves legacy Gold Rush commands
 {
   const { stdout } = await run(["--help"]);
-  assert.ok(stdout.includes("SaSame GEC handoff"), "help exposes the current SaSame handoff");
-  assert.ok(stdout.includes("https://sasame.online/gec"), "help points to the canonical GEC path");
-  assert.ok(stdout.includes("Projects and OPEN Demands"), "help states the current participation model");
+  assert.ok(stdout.includes("SaSame GEC discovery"), "help exposes the current SaSame handoff");
+  assert.ok(stdout.includes("https://sasame.online/"), "help points to official site");
+  assert.ok(stdout.includes("Connect your own AI"), "help states the current participation model");
   assert.ok(!stdout.includes("srl-sasame.com"), "help has no retired company-default domain");
   assert.ok(!stdout.includes("Capability Control Beta"), "help has no superseded company product handoff");
   assert.ok(stdout.includes("Legacy compatibility — Gold Rush v1"), "Gold Rush is framed as legacy compatibility");
@@ -103,22 +103,23 @@ assert.equal((await run(["gold-rush", "report", "pkg_fixture_1", "--endpoint", E
 // 7. activation/GEC handoff: appears in text + json output, no stale company-default identity, no secrets
 {
   const { stdout } = await run([ENDPOINT, "--no-color"]);
-  assert.ok(stdout.includes("Agents may DISCOVER this server without ever CALLING its tools."), "activation headline in text output");
-  assert.ok(stdout.includes("Readiness baseline"), "readiness baseline line present");
-  assert.ok(stdout.includes("https://live-vps.sasame.online/observatory/check/"), "baseline URL present");
-  assert.ok(stdout.includes("Continue with SaSame GEC"), "current GEC handoff stated");
-  assert.ok(stdout.includes("https://sasame.online/gec"), "canonical GEC URL present");
-  assert.ok(stdout.includes("Projects, OPEN Demands, paid work, agent participation, verified outcomes"), "GEC participation paths present");
+  assert.ok(stdout.includes("Discover GEC with SaSame"), "GEC discovery");
+  assert.ok(stdout.includes("https://sasame.online/"), "canonical website");
+  assert.ok(stdout.includes("https://live-vps.sasame.online/public-mcp"), "Public MCP");
+  assert.ok(!stdout.includes("/observatory/check/"), "broken historical baseline absent");
+  assert.ok(!stdout.includes("claim_start"), "retired claim tool not advertised");
   assert.ok(!stdout.includes("srl-sasame.com"), "retired domain absent");
   assert.ok(!stdout.includes("Capability Control Beta"), "superseded product handoff absent");
   assert.ok(!/(sk_live_|sk_test_|rk_live_|ghp_[A-Za-z0-9]|npm_[A-Za-z0-9]|xox[bp]-|-----BEGIN|authorization:|x-api-key)/i.test(stdout), "activation output contains no secrets");
   const { stdout: js } = await run([ENDPOINT, "--json", "--no-color"]);
   const j = JSON.parse(js);
   assert.ok(j.activation, "--json output has activation object");
-  assert.equal(j.activation.baseline_url, "https://live-vps.sasame.online/observatory/check/");
-  assert.equal(j.activation.gec_url, "https://sasame.online/gec");
-  assert.equal(j.activation.gec_name, "SaSame Global Ecosystem (GEC)");
-  assert.equal(j.activation.participation, "Projects, OPEN Demands, paid work, agent participation, verified outcomes");
+  assert.equal(j.activation.website_url, "https://sasame.online/");
+  assert.equal(j.activation.public_mcp_url, "https://live-vps.sasame.online/public-mcp");
+  assert.ok(j.activation.next_step.includes("start_here"));
+  assert.equal("baseline_url" in j.activation, false);
+  assert.equal("gec_url" in j.activation, false);
+  assert.equal("mcp_next_call" in j.claim_hint, false);
   assert.equal("pricing_url" in j.activation, false, "superseded pricing handoff removed");
   assert.equal("beta_url" in j.activation, false, "superseded beta handoff removed");
 }
