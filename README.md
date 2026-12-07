@@ -33,6 +33,10 @@ mcp-readiness https://mcp.example.com/mcp
 
 No SaSame API key, payment credential, wallet credential, or secret is required to run the readiness audit.
 
+### Request or offer a repeatable discovery check
+
+If you need help checking a public MCP/API endpoint, or can provide this kind of bounded service, use the [GEC participant intake and free discovery-check sample](https://github.com/shigeki7777/sasame-mcp/issues/2#issuecomment-7488645913). Share only a public HTTPS URL and the intended result. The sample is free and the intake is nonbinding; it does not create a paid order. For recurring checks, the CLI's JSON output can be consumed directly by a script or CI job without an LLM.
+
 ## What it checks
 
 The CLI grades 10 readiness criteria:
