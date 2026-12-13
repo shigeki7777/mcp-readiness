@@ -23,7 +23,7 @@
   },
   "scripts": {
     "audit": "node bin/cli.mjs",
-    "test": "node test/action.test.mjs && node test/gold-rush.test.mjs && node test/revision-fallback.test.mjs && node test/era-negotiation-integration.test.mjs && node --test test/mcp-era-negotiation.test.mjs test/canonical-parity-guard.test.mjs"
+    "test": "node test/action.test.mjs && node test/gold-rush.test.mjs && node test/revision-fallback.test.mjs && node test/era-negotiation-integration.test.mjs && node --test test/mcp-era-negotiation.test.mjs test/canonical-parity-guard.test.mjs && node test/honest-errors.test.mjs"
   },
   "keywords": [
     "mcp",
