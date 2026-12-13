@@ -7,6 +7,15 @@ import { negotiateMcpEra, followupRequestContext } from "./mcp-era-negotiation.m
 
 const SPEC = { mcp: "2026-07-28", legacy_fallback: "2025-11-25", registry_schema: "2025-12-11" };
 export const STANDARD_VERSION = "agent-tool-discoverability-standard/0.4";
+// tools/list pagination bounds (issue #8): following nextCursor is bounded so a server cannot make
+// the audit fetch an unbounded tool surface. Overridable per audit via auditServer(url, opts)
+// ({ toolsListMaxPages, toolsListMaxTools }).
+export const TOOLS_LIST_MAX_PAGES = 20;
+export const TOOLS_LIST_MAX_TOOLS = 2000;
+// Finite numbers floor to a positive integer (minimum 1); non-finite/non-numeric values use the default.
+function normalizeBound(value, fallback) {
+  return typeof value === "number" && Number.isFinite(value) ? Math.max(1, Math.floor(value)) : fallback;
+}
 const PINNED_PROTOCOL = SPEC.legacy_fallback; // legacy-only fallback for callers without an explicit revision
 
 // Mirrors the canonical Observatory engine's own modern routing-header requirement: a request whose
@@ -76,14 +85,14 @@ async function mcpWithRetry(url, method, params, sessionId, isNotification, opts
 // ── the standard: 10 criteria, each bound to spec / measurement (not taste) ──
 export const STANDARD = [
   { id: "C1", name: "Protocol entry conformance", from: "MCP " + SPEC.mcp + " server/discover, with revision-aware fallback to legacy initialize" },
-  { id: "C2", name: "Tool listability", from: "MCP spec /server/tools — tools/list MUST return result.tools[]" },
+  { id: "C2", name: "Tool listability", from: "MCP spec /server/tools — tools/list MUST return result.tools[], following result.nextCursor until the list is complete" },
   { id: "C3", name: "Tool object validity", from: "valid name + non-empty description + an object inputSchema (type:object, declared properties, OR a bare {} = a valid JSON Schema 'accepts anything' for no-arg tools; missing/null inputSchema rejected)" },
   { id: "C4", name: "Description sufficiency / selectability", from: "every description >=12 chars, median >=20, distinctness ratio >=0.6 (templated/duplicate descriptions are unselectable)" },
   { id: "C5", name: "Safety annotation presence", from: "MCP ToolAnnotations — a valid boolean hint (readOnly/destructive/idempotent/openWorld) on >=50% of tools" },
   { id: "C6", name: "Liveness & latency", from: "successful revision-appropriate protocol entry within <5000ms" },
   { id: "C7", name: "Returns real content (anti-ghost)", from: "a SAFE (read-only) tool returns substantive MCP content[] (non-echo); priced/x402 -> UNVERIFIED" },
   { id: "C8", name: "Machine-discoverable identity", from: "Official MCP Registry server.json " + SPEC.registry_schema + " — name/version self-description (serverInfo)" },
-  { id: "C9", name: "Token efficiency", from: "DECODED tools/list result payload bytes (Buffer.byteLength(JSON.stringify(result))) < 40000 (token-bloat is a known ecosystem failure)" },
+  { id: "C9", name: "Token efficiency", from: "DECODED tools/list result payload bytes (Buffer.byteLength(JSON.stringify(result))), summed across every fetched tools/list page, < 40000 (token-bloat is a known ecosystem failure)" },
   { id: "C10", name: "Honest error behavior", from: "JSON-RPC 2.0: malformed/unknown method returns a structured error, not a hang/crash" },
 ];
 
@@ -161,7 +170,10 @@ function auditExchange(url, trace) {
   };
 }
 
-export async function auditServer(url) {
+export async function auditServer(url, opts) {
+  const auditOpts = opts || {};
+  const toolListMaxPages = normalizeBound(auditOpts.toolsListMaxPages ?? auditOpts.maxToolsListPages ?? auditOpts.tools_list_max_pages, TOOLS_LIST_MAX_PAGES);
+  const toolListMaxTools = normalizeBound(auditOpts.toolsListMaxTools ?? auditOpts.maxToolsListTools ?? auditOpts.tools_list_max_tools, TOOLS_LIST_MAX_TOOLS);
   const clientInfo = { name: "mcp-audit", version: "0.2" };
   const trace = { lastEntry: { status: 0, json: null, raw: "", sessionId: null, latency_ms: 0 } };
   const exchange = auditExchange(url, trace);
@@ -178,6 +190,67 @@ export async function auditServer(url) {
     try { await mcp(url, "notifications/initialized", {}, sid, true, postOpts); } catch (_) {}
   }
   const tl = await mcpWithRetry(url, "tools/list", {}, sid, false, postOpts);
+
+  // PAGINATION (issue #8): tools/list may return result.nextCursor; tools behind page 1 must be
+  // graded too, or a server can hide broken/bloated tools behind one good first page. Follow the
+  // cursor with the SAME session id and post options (protocol revision / _meta envelope) and the
+  // same retry/timeout policy as the first call, bounded by toolListMaxPages/toolListMaxTools.
+  // Anything that stops us short of the full list — a bound, a repeated or invalid cursor, or a
+  // later page that fails / lacks result.tools[] — marks pagination incomplete and fails C2 below:
+  // a partial list is never passed off as the complete tool surface. C3-C5, C7 sampling and the
+  // pre-flight all run on the aggregated list; C9 sums the decoded result payload of every
+  // fetched page (see toolListBytes).
+  const firstResult = (tl.json && tl.json.result && typeof tl.json.result === "object") ? tl.json.result : null;
+  const firstTools = (firstResult && Array.isArray(firstResult.tools)) ? firstResult.tools : null;
+  // Sum the full decoded page-1 payload into C9 before slicing tools to the budget.
+  let toolListBytes = firstResult ? Buffer.byteLength(JSON.stringify(firstResult)) : 0;
+  let tools = firstTools ? firstTools.slice(0, toolListMaxTools) : null;
+  let toolListPages = firstResult ? 1 : 0;
+  let paginationIncomplete = null;
+  if (firstTools && firstTools.length > toolListMaxTools) {
+    paginationIncomplete = "tool bound reached (truncated at " + toolListMaxTools + " tools bound; list truncated)";
+  }
+  let nextCursor = (firstTools && !paginationIncomplete) ? firstResult.nextCursor : undefined;
+  const seenCursors = new Set();
+  while (!paginationIncomplete && nextCursor !== undefined && nextCursor !== null) {
+    if (typeof nextCursor !== "string" || nextCursor.length === 0) {
+      paginationIncomplete = "invalid nextCursor (expected a non-empty string, got " + (Array.isArray(nextCursor) ? "array" : typeof nextCursor) + ")";
+      break;
+    }
+    if (seenCursors.has(nextCursor)) {
+      paginationIncomplete = "repeated nextCursor " + JSON.stringify(nextCursor);
+      break;
+    }
+    if (toolListPages >= toolListMaxPages) {
+      paginationIncomplete = "page bound reached (" + toolListMaxPages + " pages max; list truncated)";
+      break;
+    }
+    if (tools.length >= toolListMaxTools) {
+      paginationIncomplete = "tool bound reached (truncated at " + toolListMaxTools + " tools bound; list truncated)";
+      break;
+    }
+    seenCursors.add(nextCursor);
+    const pageRes = await mcpWithRetry(url, "tools/list", { cursor: nextCursor }, sid, false, postOpts);
+    const result = (pageRes.json && pageRes.json.result && typeof pageRes.json.result === "object") ? pageRes.json.result : null;
+    if (result) { toolListPages += 1; toolListBytes += Buffer.byteLength(JSON.stringify(result)); }
+    if (!result || !Array.isArray(result.tools) || pageRes.status >= 400 || (pageRes.json && pageRes.json.error)) {
+      const detail = pageRes.fetchError ? pageRes.fetchError
+        : (pageRes.json && pageRes.json.error) ? "JSON-RPC error " + (pageRes.json.error.code ?? "unknown")
+        : "no result.tools[]";
+      paginationIncomplete = "later tools/list page failed (status " + pageRes.status + ", " + detail + ")";
+      break;
+    }
+    const pageTools = result.tools;
+    const remaining = toolListMaxTools - tools.length;
+    // toolListBytes already summed the full decoded payload above, before this bounded append.
+    for (let i = 0; i < pageTools.length && i < remaining; i++) tools.push(pageTools[i]);
+    if (pageTools.length > remaining) {
+      paginationIncomplete = "tool bound reached (truncated at " + toolListMaxTools + " tools bound; list truncated)";
+      break;
+    }
+    nextCursor = result.nextCursor;
+  }
+  const toolListComplete = !!tools && !paginationIncomplete;
   const ev = {}, c = {};
 
   // negotiateMcpEra reports the actual legacy-revision ladder it walked internally (present whenever
@@ -190,8 +263,11 @@ export async function auditServer(url) {
     ? negotiated.entry_method + " negotiated " + negotiated.revision + offeredNote + " (" + negotiated.session_model + ")"
     : "protocol entry failed: " + (negotiated.reason || negotiated.kind) + " (status " + entry.status + (entry.fetchError ? ", " + entry.fetchError : "") + ")";
 
-  const tools = (tl.json && tl.json.result && Array.isArray(tl.json.result.tools)) ? tl.json.result.tools : null;
-  c.C2 = !!tools; ev.C2 = tools ? (tools.length + " tools") : "no result.tools[] (status " + tl.status + ")";
+  c.C2 = !!tools && !paginationIncomplete;
+  ev.C2 = !tools ? "no result.tools[] (status " + tl.status + ")"
+    : paginationIncomplete ? "pagination incomplete: " + paginationIncomplete + " (" + tools.length + " tools across " + toolListPages + (toolListPages === 1 ? " page" : " pages") + " fetched)"
+    : toolListPages > 1 ? (tools.length + " tools across " + toolListPages + " pages")
+    : (tools.length + " tools");
 
   // C3 (v0.3): a bare {} is a VALID JSON Schema ("accepts anything"), legitimately emitted for no-arg
   // tools — accepted since v0.3. Missing / null / non-object inputSchema is still rejected.
@@ -325,8 +401,12 @@ export async function auditServer(url) {
 
   // C9 token efficiency (v0.3): measure the DECODED JSON result payload of tools/list — the raw SSE-framed
   // body double-counted `event:`/`data:` framing and mismeasured chunked streams. Threshold unchanged (40000).
-  const bytes = (tl.json && tl.json.result) ? Buffer.byteLength(JSON.stringify(tl.json.result)) : 0;
-  c.C9 = bytes > 0 && bytes < 40000; ev.C9 = "decoded tools/list result payload " + bytes + " bytes";
+  // Issue #8: with pagination, C9 is the SUM of the decoded result payload over every fetched
+  // page — hiding bloat behind nextCursor must not shrink the measured payload. A single-page
+  // server keeps the exact pre-pagination behavior and evidence wording.
+  const bytes = toolListBytes;
+  c.C9 = bytes > 0 && bytes < 40000;
+  ev.C9 = "decoded tools/list result payload " + bytes + " bytes" + (toolListPages > 1 ? " across " + toolListPages + " pages" : "");
 
   // C10 honest error behavior — ISOLATED: a timeout/hang on the unknown-method probe is exactly the defect
   // C10 measures (hang instead of structured error), so it fails ONLY C10 and never aborts the audit
@@ -343,6 +423,7 @@ export async function auditServer(url) {
   const initShim = { json: { result: { serverInfo: si || null, instructions: (entry.json && entry.json.result && entry.json.result.instructions) || null } } };
   return {
     subject: url, audited_at: new Date().toISOString(), latency_ms, tool_count: tools ? tools.length : 0,
+    tool_list_pages: toolListPages, tool_list_complete: toolListComplete, // additive (issue #8): pagination outcome
     passes, total: STANDARD.length, grade,
     standard_version: STANDARD_VERSION, // self-identifying: which standard produced these booleans
     honesty_cap: !realContent ? (c7DeclinedNoRo ? "content verification declined (no readOnlyHint tool to safely probe) -> grade capped at B" : "no verified real content -> grade capped at B") : null,
