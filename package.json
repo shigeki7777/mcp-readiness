@@ -1,6 +1,6 @@
 {
   "name": "mcp-readiness",
-  "version": "0.9.0",
+  "version": "0.9.1",
   "description": "Lighthouse for MCP servers — local, spec-bound MCP readiness diagnostic and advisory directory pre-flight. Zero runtime dependencies. Maintained by SaSame, operator of the GEC economic platform.",
   "type": "module",
   "bin": {
