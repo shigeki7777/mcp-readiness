@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.1
+
+- Fix tools/list pagination: follow bounded cursors in the negotiated session, grade the full fetched tool surface, reject incomplete lists, and count the full decoded payload across pages. Oversized pages no longer crash the audit. Thanks to Arpit Khandelwal ([#9](https://github.com/shigeki7777/mcp-readiness/pull/9)).
+
 ## 0.9.0
 
 - Fix C10 (Honest errors): require a JSON-RPC 2.0 error with the matching request ID, no simultaneous result, an integer error code, and a non-empty error message. Reject malformed or misleading success responses. Thanks to Arpit Khandelwal ([#7](https://github.com/shigeki7777/mcp-readiness/pull/7)).
