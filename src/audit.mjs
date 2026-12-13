@@ -87,6 +87,18 @@ export const STANDARD = [
   { id: "C10", name: "Honest error behavior", from: "JSON-RPC 2.0: malformed/unknown method returns a structured error, not a hang/crash" },
 ];
 
+export function isHonestError(json, requestId) {
+  return !!(
+    json && typeof json === "object" && !Array.isArray(json) &&
+    json.jsonrpc === "2.0" &&
+    json.id === requestId &&
+    !Object.prototype.hasOwnProperty.call(json, "result") &&
+    json.error && typeof json.error === "object" && !Array.isArray(json.error) &&
+    Number.isInteger(json.error.code) &&
+    typeof json.error.message === "string" && json.error.message.trim().length > 0
+  );
+}
+
 function gradeFrom(passes, capped) {
   const total = STANDARD.length;
   let g = passes >= total ? "A" : passes >= total - 2 ? "B" : passes >= total - 5 ? "C" : "D";
@@ -321,8 +333,8 @@ export async function auditServer(url) {
   // (the error-tolerant transport returns status 0 / fetchError instead of throwing). No retry here:
   // hanging on an unknown method is the measurement, not a blip to smooth over.
   const bad = await mcp(url, "this/method/does/not/exist", {}, sid, false, postOpts);
-  c.C10 = !!(bad.json && bad.json.error && typeof bad.json.error === "object");
-  ev.C10 = bad.json && bad.json.error ? ("structured error code " + (bad.json.error.code)) : (bad.fetchError ? "no response to unknown method within timeout — hang instead of structured error" : "no structured error");
+  c.C10 = isHonestError(bad.json, 1);
+  ev.C10 = c.C10 ? ("structured error code " + bad.json.error.code) : (bad.fetchError ? "no response to unknown method within timeout — hang instead of structured error" : (bad.json && bad.json.error ? "malformed error response (not a well-formed JSON-RPC 2.0 error for this request)" : "no structured error"));
 
   const passes = STANDARD.filter((s) => c[s.id] === true).length;
   const grade = gradeFrom(passes, !realContent);
