@@ -1,6 +1,8 @@
 # Changelog
 
-## 0.9.0 (unreleased)
+## 0.9.0
+
+- Fix C10 (Honest errors): require a JSON-RPC 2.0 error with the matching request ID, no simultaneous result, an integer error code, and a non-empty error message. Reject malformed or misleading success responses. Thanks to Arpit Khandelwal ([#7](https://github.com/shigeki7777/mcp-readiness/pull/7)).
 
 - Replace retired Observatory baseline/claim instructions and stale product handoffs with current GEC discovery through the official website and Public MCP.
 - Preserve local readiness grading, exit codes, and legacy command syntax; update the pre-1.0 activation JSON object.
