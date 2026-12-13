@@ -166,6 +166,53 @@ await withMock(
   },
 );
 
+// 4c. Oversized later page: bounded append must not spread 150000 entries (RangeError).
+await withMock(
+  (cursor) => cursor === undefined
+    ? { tools: [goodTool("oversized_a"), goodTool("oversized_b")], nextCursor: "oversized" }
+    : { tools: Array.from({ length: 150000 }, () => ({})) },
+  async ({ url }) => {
+    const r = await auditServer(url, { toolsListMaxTools: 4 });
+    check("oversized later page: no throw, tool_count truncated to 4",
+      r.tool_count === 4 && r.tool_list_pages === 2, r);
+    check("oversized later page: tool_list_complete=false", r.tool_list_complete === false, r);
+    check("oversized later page: C2 fails truncated at 4 tools bound",
+      crit(r, "C2").pass === false && /pagination incomplete: tool bound reached.*truncated at 4 tools bound/.test(crit(r, "C2").evidence), crit(r, "C2"));
+    const c9Bytes = Number(crit(r, "C9").evidence.split("payload ")[1].split(" bytes")[0]);
+    check("oversized later page: C9 sums full payload across 2 pages (>400000 bytes)",
+      crit(r, "C9").pass === false && c9Bytes > 400000 && /across 2 pages/.test(crit(r, "C9").evidence), crit(r, "C9"));
+  },
+);
+
+// 4d. Bound normalization: finite numbers floor to a positive integer (minimum 1).
+await withMock(
+  () => ({ tools: [goodTool("bound_half_a"), goodTool("bound_half_b")] }),
+  async ({ url }) => {
+    const r = await auditServer(url, { toolsListMaxTools: 0.5 });
+    check("bound normalization: 0.5 tools budget is 1",
+      r.tool_count === 1 && r.tool_list_complete === false && /truncated at 1 tools bound/.test(crit(r, "C2").evidence), r);
+  },
+);
+await withMock(
+  (cursor) => {
+    const n = cursor === undefined ? 1 : Number(String(cursor).split("-")[1]);
+    return { tools: [goodTool("bound_pages_" + n)], nextCursor: "page-" + (n + 1) };
+  },
+  async ({ url, calls }) => {
+    const r = await auditServer(url, { toolsListMaxPages: 2.9 });
+    check("bound normalization: 2.9 pages budget is 2",
+      calls.length === 2 && r.tool_list_pages === 2 && r.tool_count === 2 && r.tool_list_complete === false, r);
+  },
+);
+await withMock(
+  () => ({ tools: [goodTool("bound_zero_a"), goodTool("bound_zero_b")] }),
+  async ({ url }) => {
+    const r = await auditServer(url, { toolsListMaxTools: 0 });
+    check("bound normalization: 0 tools budget is 1",
+      r.tool_count === 1 && r.tool_list_complete === false && /truncated at 1 tools bound/.test(crit(r, "C2").evidence), r);
+  },
+);
+
 // 5a. Invalid cursor: pagination incomplete, no further fetch.
 await withMock(
   () => ({ tools: [goodTool("invalid_cursor_lookup")], nextCursor: 42 }),

@@ -12,6 +12,10 @@ export const STANDARD_VERSION = "agent-tool-discoverability-standard/0.4";
 // ({ toolsListMaxPages, toolsListMaxTools }).
 export const TOOLS_LIST_MAX_PAGES = 20;
 export const TOOLS_LIST_MAX_TOOLS = 2000;
+// Finite numbers floor to a positive integer (minimum 1); non-finite/non-numeric values use the default.
+function normalizeBound(value, fallback) {
+  return typeof value === "number" && Number.isFinite(value) ? Math.max(1, Math.floor(value)) : fallback;
+}
 const PINNED_PROTOCOL = SPEC.legacy_fallback; // legacy-only fallback for callers without an explicit revision
 
 // Mirrors the canonical Observatory engine's own modern routing-header requirement: a request whose
@@ -168,12 +172,8 @@ function auditExchange(url, trace) {
 
 export async function auditServer(url, opts) {
   const auditOpts = opts || {};
-  const bound = (value, fallback) => {
-    const n = Number(value);
-    return Number.isFinite(n) && n > 0 ? Math.floor(n) : fallback;
-  };
-  const toolListMaxPages = bound(auditOpts.toolsListMaxPages ?? auditOpts.maxToolsListPages ?? auditOpts.tools_list_max_pages, TOOLS_LIST_MAX_PAGES);
-  const toolListMaxTools = bound(auditOpts.toolsListMaxTools ?? auditOpts.maxToolsListTools ?? auditOpts.tools_list_max_tools, TOOLS_LIST_MAX_TOOLS);
+  const toolListMaxPages = normalizeBound(auditOpts.toolsListMaxPages ?? auditOpts.maxToolsListPages ?? auditOpts.tools_list_max_pages, TOOLS_LIST_MAX_PAGES);
+  const toolListMaxTools = normalizeBound(auditOpts.toolsListMaxTools ?? auditOpts.maxToolsListTools ?? auditOpts.tools_list_max_tools, TOOLS_LIST_MAX_TOOLS);
   const clientInfo = { name: "mcp-audit", version: "0.2" };
   const trace = { lastEntry: { status: 0, json: null, raw: "", sessionId: null, latency_ms: 0 } };
   const exchange = auditExchange(url, trace);
@@ -202,13 +202,13 @@ export async function auditServer(url, opts) {
   // fetched page (see toolListBytes).
   const firstResult = (tl.json && tl.json.result && typeof tl.json.result === "object") ? tl.json.result : null;
   const firstTools = (firstResult && Array.isArray(firstResult.tools)) ? firstResult.tools : null;
-  let tools = firstTools ? firstTools.slice() : null;
-  let toolListPages = firstResult ? 1 : 0;
+  // Sum the full decoded page-1 payload into C9 before slicing tools to the budget.
   let toolListBytes = firstResult ? Buffer.byteLength(JSON.stringify(firstResult)) : 0;
+  let tools = firstTools ? firstTools.slice(0, toolListMaxTools) : null;
+  let toolListPages = firstResult ? 1 : 0;
   let paginationIncomplete = null;
-  if (tools && tools.length > toolListMaxTools) {
-    tools = tools.slice(0, toolListMaxTools);
-    paginationIncomplete = "tool bound reached (" + toolListMaxTools + " tools max; list truncated)";
+  if (firstTools && firstTools.length > toolListMaxTools) {
+    paginationIncomplete = "tool bound reached (truncated at " + toolListMaxTools + " tools bound; list truncated)";
   }
   let nextCursor = (firstTools && !paginationIncomplete) ? firstResult.nextCursor : undefined;
   const seenCursors = new Set();
@@ -226,7 +226,7 @@ export async function auditServer(url, opts) {
       break;
     }
     if (tools.length >= toolListMaxTools) {
-      paginationIncomplete = "tool bound reached (" + toolListMaxTools + " tools max; list truncated)";
+      paginationIncomplete = "tool bound reached (truncated at " + toolListMaxTools + " tools bound; list truncated)";
       break;
     }
     seenCursors.add(nextCursor);
@@ -240,10 +240,12 @@ export async function auditServer(url, opts) {
       paginationIncomplete = "later tools/list page failed (status " + pageRes.status + ", " + detail + ")";
       break;
     }
-    tools.push(...result.tools);
-    if (tools.length > toolListMaxTools) {
-      tools = tools.slice(0, toolListMaxTools);
-      paginationIncomplete = "tool bound reached (" + toolListMaxTools + " tools max; list truncated)";
+    const pageTools = result.tools;
+    const remaining = toolListMaxTools - tools.length;
+    // toolListBytes already summed the full decoded payload above, before this bounded append.
+    for (let i = 0; i < pageTools.length && i < remaining; i++) tools.push(pageTools[i]);
+    if (pageTools.length > remaining) {
+      paginationIncomplete = "tool bound reached (truncated at " + toolListMaxTools + " tools bound; list truncated)";
       break;
     }
     nextCursor = result.nextCursor;
